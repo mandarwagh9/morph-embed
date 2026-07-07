@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "name": "Morph — reshape any website",
+  "version": "1.0.7",
+  "description": "Type how a page should look and it reshapes itself. Saved per-site and reapplied on every visit.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuDTsz9Hon3ksxPSw3GwKYBQfiiFx4u925iwnN6Jqz+kkx+EQpGbMuffcNG4ITJjwY/kbdh5EDPjdPg6Evz95VDGxGmGFjbvrCT9hnsnfkGpE6EhIpWKbBRleQqZ3LBfUyuA7WEitQTF2vl8Y5z5ckxt6oOx9d3ek2Zvf6v+1Y0KDlxVbvaPtnXmeVvpJ95dTaZEQvcHL1HSrTH/vCeHrv2JlBr6y8JvxBkFgnEVY0HVhADkLLpmk04XkJ7zJXRyOze0e+L8B+oiq78pceySY3oLfsALskTOqrRAyODzVrxRfh3A74hU8hYaECEDbtpB9iNBbjYvQH8hvrhAwIYFHqQIDAQAB",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/recipes.js",
+        "src/early.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/dsl.js",
+        "src/context.js",
+        "src/recipes.js",
+        "src/connectors.js",
+        "src/picker.js",
+        "src/promptbar.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_title": "Morph",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "toggle-morph": {
+      "suggested_key": {
+        "default": "Alt+M"
+      },
+      "description": "Toggle the Morph prompt bar"
+    }
+  }
+}

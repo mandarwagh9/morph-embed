@@ -1,0 +1,27 @@
+{
+  "name": "morph",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Morph — reshape any website with a sentence. The open engine, SDK, and browser extension.",
+  "type": "commonjs",
+  "license": "MIT",
+  "homepage": "https://usemorph.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mandarwagh9/morph-embed.git"
+  },
+  "scripts": {
+    "test": "node --test",
+    "sync:dsl": "node -e \"require('fs').copyFileSync('shared/dsl.js','extension/src/dsl.js')\"",
+    "icons": "node tools/generate-icons.js",
+    "build": "node tools/build.mjs",
+    "build:chrome": "node tools/build.mjs --target=chrome",
+    "build:firefox": "node tools/build.mjs --target=firefox",
+    "build:sdk": "node tools/build-sdk.mjs",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "jsdom": "^24.1.0"
+  }
+}

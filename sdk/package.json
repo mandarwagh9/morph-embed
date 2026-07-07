@@ -1,0 +1,37 @@
+{
+  "name": "morph-embed",
+  "version": "0.2.2",
+  "description": "Embed a prompt bar in your product so users can generate the features you haven't built — real-data widgets, layout reshapes, and confirm-gated actions. Declarative-DSL security model; your data never leaves the page.",
+  "license": "MIT",
+  "main": "dist/morph-embed.esm.mjs",
+  "exports": {
+    ".": "./dist/morph-embed.esm.mjs",
+    "./iife": "./dist/morph-embed.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mandarwagh9/morph-embed.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://usemorph.xyz",
+  "bugs": {
+    "url": "https://github.com/mandarwagh9/morph/issues"
+  },
+  "author": "Mandar Wagh (https://usemorph.xyz)",
+  "keywords": [
+    "generative-ui",
+    "copilot",
+    "embed",
+    "widgets",
+    "prompt",
+    "llm",
+    "dashboard",
+    "no-code",
+    "morph"
+  ]
+}

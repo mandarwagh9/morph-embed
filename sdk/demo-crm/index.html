@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline — Morph Embed demo CRM</title>
+<style>
+  :root {
+    --bg: #0a0a0b; --fg: #fafafa; --muted: #a1a1aa; --faint: #6e6e76;
+    --line: rgba(255,255,255,.12); --surface: #0e0e10;
+    --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; letter-spacing: .04em; }
+  header .hint { color: var(--muted); font-size: 13px; margin-left: auto; font-family: var(--mono); }
+  main { display: grid; grid-template-columns: 1fr 280px; gap: 24px; padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+  #app h2, #tasks h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--faint); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  td.amount { font-family: var(--mono); text-align: right; }
+  th.amount { text-align: right; }
+  .stage { font-family: var(--mono); font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; }
+  .stage.won { color: #7ee2a8; } .stage.lost { color: #ff8f8f; } .stage.open { color: var(--muted); }
+  #tasks { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; height: fit-content; }
+  #taskList { list-style: none; }
+  #taskList li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  #taskList .empty { color: var(--faint); font-style: italic; }
+  footer { padding: 18px 28px; color: var(--faint); font-size: 13px; }
+  footer code { font-family: var(--mono); background: var(--surface); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>PIPELINE</h1>
+    <span style="color:var(--faint)">demo CRM</span>
+    <span class="hint">Alt+M → try: “add a box showing how much we lost in the last 15 days”</span>
+  </header>
+  <main>
+    <section id="app">
+      <h2>Deals</h2>
+      <table id="deals">
+        <thead>
+          <tr><th>Deal</th><th>Owner</th><th>Stage</th><th class="amount">Amount</th><th>Closed</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <aside id="tasks">
+      <h2>Tasks</h2>
+      <ul id="taskList"><li class="empty">No tasks yet.</li></ul>
+    </aside>
+  </main>
+  <footer>
+    This is a fake CRM whose data box you can generate yourself — Morph is embedded with a
+    <code>deals</code> data source and a <code>createTask</code> action. Press <code>Alt+M</code> and ask for the feature this CRM “forgot” to build.
+  </footer>
+  <script src="seed.js"></script>
+  <script src="../../dist/sdk/morph-embed.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
