@@ -8,6 +8,10 @@ Type how a page should look — *"make it dark", "declutter this", "add a box sh
 
 [**Website**](https://usemorph.xyz) · [**Chrome**](https://chromewebstore.google.com/detail/morph-%E2%80%94-reshape-any-websi/nflhmhlfciehbaankilmnoipeifnnfaf) · [**Firefox**](https://addons.mozilla.org/firefox/addon/morph-reshape-any-website/) · [**npm: morph-embed**](https://www.npmjs.com/package/morph-embed) · [**Docs**](https://usemorph.xyz/docs)
 
+<br/>
+
+![Morph reshaping a cluttered page into dark, decluttered, larger text from a single prompt](./morph-demo.gif)
+
 </div>
 
 ---
