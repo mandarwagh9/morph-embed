@@ -1,13 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Morph — reshape any website",
-  "version": "1.0.7",
+  "version": "1.0.6",
   "description": "Type how a page should look and it reshapes itself. Saved per-site and reapplied on every visit.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuDTsz9Hon3ksxPSw3GwKYBQfiiFx4u925iwnN6Jqz+kkx+EQpGbMuffcNG4ITJjwY/kbdh5EDPjdPg6Evz95VDGxGmGFjbvrCT9hnsnfkGpE6EhIpWKbBRleQqZ3LBfUyuA7WEitQTF2vl8Y5z5ckxt6oOx9d3ek2Zvf6v+1Y0KDlxVbvaPtnXmeVvpJ95dTaZEQvcHL1HSrTH/vCeHrv2JlBr6y8JvxBkFgnEVY0HVhADkLLpmk04XkJ7zJXRyOze0e+L8B+oiq78pceySY3oLfsALskTOqrRAyODzVrxRfh3A74hU8hYaECEDbtpB9iNBbjYvQH8hvrhAwIYFHqQIDAQAB",
+  "oauth2": {
+    "client_id": "77162619862-b58i1aqhn1l02lv9gpfst4tj5ol60obe.apps.googleusercontent.com",
+    "scopes": [
+      "openid",
+      "email",
+      "profile"
+    ]
+  },
   "permissions": [
     "storage",
     "activeTab",
-    "scripting"
+    "scripting",
+    "identity"
   ],
   "host_permissions": [
     "<all_urls>"

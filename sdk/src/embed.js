@@ -107,6 +107,22 @@
       } catch (_) { /* badge is best-effort */ }
     }
 
+    // Signal events: strictly fail-open, fire-and-forget. keepalive:true so a
+    // keep followed by navigation still lands. fps come from the backend's
+    // transform response and ride the stored edit records.
+    function sendSignals(kind, fps) {
+      const list = Array.isArray(fps) ? fps.slice(0, 8) : [];
+      if (!list.length) return;
+      try {
+        fetchFn(backend + '/api/embed/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Morph-Key': config.key },
+          body: JSON.stringify({ kind, fps: list }),
+          keepalive: true,
+        }).catch(() => {});
+      } catch (_) { /* signals must never break the host page */ }
+    }
+
     function init() {
       if (typeof config.key !== 'string' || !config.key) {
         throw new TypeError('Morph: init requires a publishable key (config.key)');
@@ -308,8 +324,10 @@
           bar.setStatus('Couldn’t make that change here — try rephrasing.', '');
           return;
         }
+        const fps = (resp && resp.signal && Array.isArray(resp.signal.fps)) ? resp.signal.fps : [];
         const anchored = DSL.withAnchors ? DSL.withAnchors(transform, win.document) : transform;
-        const edit = await store.appendEdit(pathKey(), anchored, { prompt });
+        const edit = await store.appendEdit(pathKey(), anchored, { prompt, fps });
+        if (edit) sendSignals('kept', fps);
         const note = handle.failed ? ' (' + handle.failed + ' op(s) skipped)' : '';
         const explanation = (resp.transform && resp.transform.explanation) || 'Done.';
         // setStatus renders TRUSTED HTML (innerHTML) — escape the model's
@@ -334,7 +352,14 @@
 
     // Per-edit dismissal (HAX G8/G9): drop ONE edit, keep the rest.
     async function removeEdit(id) {
+      let fps = [];
+      try {
+        const edits = await store.listEdits(pathKey());
+        const e = edits.find((x) => x.id === id);
+        fps = (e && e.fps) || [];
+      } catch (_) { /* signal lookup is best-effort */ }
       await store.removeEdit(pathKey(), id);
+      sendSignals('undone', fps);
       await reapplyFromStore();
       await refreshCount();
       try { bar.setStatus('Change removed.', ''); } catch (_) { /* noop */ }
@@ -352,6 +377,14 @@
     async function resetPage() {
       if (currentHandle) { DSL.undoTransform(currentHandle); currentHandle = null; }
       activeTransform = null;
+      try {
+        const edits = await store.listEdits(pathKey());
+        const union = [];
+        for (const e of edits) for (const f of (e.fps || [])) {
+          if (union.length < 8 && !union.includes(f)) union.push(f);
+        }
+        sendSignals('undone', union);
+      } catch (_) { /* best-effort */ }
       await store.removeRecipe(pathKey());
       await refreshCount();
       if (ui) await openPanelIfRendered();
@@ -392,6 +425,12 @@
       const v = DSL.validateTransform(recipe.transform);
       if (!v.ok) return;
 
+      const savedFps = [];
+      for (const e of (recipe.edits || [])) {
+        if (!e || e.enabled === false) continue;
+        for (const f of (e.fps || [])) if (savedFps.length < 8 && !savedFps.includes(f)) savedFps.push(f);
+      }
+
       // 1) instant CSS so the page doesn't flash unstyled
       const cssOnly = Object.assign({}, v.transform, { ops: v.transform.ops.filter((o) => o.op === 'injectCSS') });
       let cssHandle = null;
@@ -404,6 +443,7 @@
         if (cssHandle) { DSL.undoTransform(cssHandle); cssHandle = null; }
         if (!transform.ops.length) return;
         await applyMerged(transform, data);
+        sendSignals('reapplied', savedFps);
       };
       if (win.document.readyState === 'loading') {
         win.document.addEventListener('DOMContentLoaded', () => { full().catch(() => {}); }, { once: true });

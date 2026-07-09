@@ -268,9 +268,11 @@
       if (app.publicData && C.fetchSiteDataset) {
         const r = await C.fetchSiteDataset(app, location);
         if (r) { if (r.text) out.text = r.text; if (r.key && r.dataset) out.data[r.key] = r.dataset; }
+      } else {
+        // Authoritative check (Composio via backend) — not the optimistic local flag.
+        const connected = await isAppConnected(app.id);
+        if (connected) out.appId = app.id;
       }
-      // Private-app connectors were removed along with sign-in, so only publicData
-      // apps (handled above, e.g. GitHub) contribute connector data.
     } catch (_) { /* connector data is best-effort */ }
     return out;
   }
@@ -422,17 +424,26 @@
       const C = M.connectors;
       if (C && M.bar.setConnector) {
         const app = C.detect(location.hostname);
-        // Only publicData connectors (GitHub) work without sign-in. Sign-in was
-        // removed, so don't offer private-app connectors that can no longer connect.
-        if (app && app.publicData) {
-          const connected = await C.isConnected(app.id);
+        if (app) {
+          const connected = app.publicData ? await C.isConnected(app.id) : await isAppConnected(app.id);
           if (!connected) M.bar.setConnector({ name: app.name, blurb: app.blurb, onConnect: () => connectApp(app) });
           else M.bar.hideConnector();
-        } else {
-          M.bar.hideConnector();
         }
       }
     } catch (_) { /* connector UI is best-effort */ }
+  }
+
+  // Authoritative connection check via the backend (Composio), syncing the local flag.
+  function isAppConnected(appId) {
+    return new Promise((res) => {
+      try {
+        chrome.runtime.sendMessage({ type: 'morph:connectstatus', app: appId }, (r) => {
+          const connected = !!(r && r.connected);
+          try { M.connectors.setConnected(appId, connected); } catch (_) {}
+          res(connected);
+        });
+      } catch (_) { res(false); }
+    });
   }
 
   function connectApp(app) {

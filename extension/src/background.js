@@ -32,20 +32,96 @@ async function backendUrl() {
   }
 }
 
-// Connect an app for richer edits. Only `publicData` sources (e.g. GitHub's public
-// API, gathered client-side) are supported. Private-data connectors required a
-// verified Google sign-in, which has been removed — they are unavailable for now.
+// --- Google sign-in (GCP OAuth) -------------------------------------------
+// Uses chrome.identity.getAuthToken against the manifest's oauth2 client. The
+// token is sent as Authorization: Bearer to the backend, which verifies it via
+// Google userinfo. No-ops cleanly until the OAuth client id is configured.
+const OAUTH_PLACEHOLDER = 'REPLACE_WITH_OAUTH_CLIENT_ID';
+
+function oauthConfigured() {
+  try {
+    const cid = (chrome.runtime.getManifest().oauth2 || {}).client_id || '';
+    return cid && cid.indexOf(OAUTH_PLACEHOLDER) === -1;
+  } catch (_) { return false; }
+}
+
+function getToken(interactive) {
+  return new Promise((resolve) => {
+    if (!oauthConfigured() || !chrome.identity || !chrome.identity.getAuthToken) return resolve(null);
+    try {
+      chrome.identity.getAuthToken({ interactive: !!interactive }, (token) => {
+        if (chrome.runtime.lastError || !token) return resolve(null);
+        resolve(token);
+      });
+    } catch (_) { resolve(null); }
+  });
+}
+
+// POST the Google token to the backend so it records a privacy-safe user event
+// (one-way sub hash + email domain) for counting users. Best-effort; returns
+// { ok, email } or null.
+async function recordSignin(token) {
+  try {
+    const endpoint = await backendUrl();
+    const base = endpoint.replace(/\/api\/transform\/?$/, '');
+    const resp = await fetch(base + '/api/signin', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+    const d = await resp.json().catch(() => null);
+    return d && d.ok ? d : null;
+  } catch (_) { return null; }
+}
+
+async function signIn() {
+  if (!oauthConfigured()) return { ok: false, signedIn: false, notConfigured: true };
+  const token = await getToken(true);
+  if (!token) return { ok: false, signedIn: false };
+  let email = '';
+  try { const info = await recordSignin(token); email = (info && info.email) || ''; } catch (_) {}
+  return { ok: true, signedIn: true, email };
+}
+
+// Connect an app via Composio Hosted Auth (one key, managed OAuth for 250+ apps).
+// publicData apps (GitHub) need no auth. Returns { ok, pending? } — the user finishes
+// in the opened tab; the backend confirms the connection live on each request.
 async function connectApp(app) {
   if (!app || typeof app !== 'object') return { ok: false, error: 'bad app' };
   if (app.publicData) return { ok: true };           // e.g. GitHub public API — no auth
-  return { ok: false, error: 'unavailable' };
+  // Connecting an app exposes the user's PRIVATE data, so the backend keys it off a
+  // verified Google identity. Sign-in is required (interactive — this is an explicit
+  // user action, so prompting here is expected).
+  const token = await getToken(true);
+  if (!token) return { ok: false, error: 'signin_required', needSignin: true };
+  const endpoint = await backendUrl();
+  const base = endpoint.replace(/\/api\/transform\/?$/, '');
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+  let initR = null;
+  try {
+    const resp = await fetch(base + '/api/connect/initiate', {
+      method: 'POST', headers, body: JSON.stringify({ app: app.id }),
+    });
+    initR = await resp.json().catch(() => null);
+  } catch (_) { return { ok: false, error: 'network' }; }
+  if (!initR || !initR.ok || !initR.redirectUrl) {
+    return { ok: false, error: (initR && initR.error) || 'initiate_failed' };
+  }
+  try { await chrome.tabs.create({ url: initR.redirectUrl }); } catch (_) {}
+  return { ok: true, pending: true };                 // user authorizes in the opened tab
 }
 
-// Connection check. Private connections were keyed off a verified Google identity
-// (removed); public connectors track their own state client-side.
+// Authoritative connection check (Composio, via backend). Returns { connected }.
 async function connectStatus(appId) {
   if (!appId) return { connected: false };
-  return { connected: false };
+  // Connection status reads a verified-Google-keyed record; if not signed in the
+  // user definitively has no private connection. Silent (non-interactive) token.
+  const token = await getToken(false);
+  if (!token) return { connected: false };
+  const endpoint = await backendUrl();
+  const base = endpoint.replace(/\/api\/transform\/?$/, '');
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+  try {
+    const resp = await fetch(base + '/api/connect/status', { method: 'POST', headers, body: JSON.stringify({ app: appId }) });
+    const d = await resp.json().catch(() => null);
+    return { connected: !!(d && d.connected) };
+  } catch (_) { return { connected: false }; }
 }
 
 // --- app-token auth (transparent; no sign-in) -----------------------------
@@ -95,12 +171,15 @@ async function requestTransform({ prompt, context, url, app, target }) {
     return fetch(endpoint, { method: 'POST', headers, body });
   };
 
-  // Reshape is gated only by the transparent anonymous app-token. (Connector data
-  // enrichment that needed a verified Google identity has been removed; public
-  // connector data like GitHub is gathered client-side and applied locally.)
-  let token = await getAppToken(false);
+  // Connector data enrichment requires a VERIFIED Google identity (the backend
+  // ignores the forgeable app token for private data). So when an app connector is
+  // in play, send the Google token if the user is signed in; otherwise the app
+  // token is the transparent anonymous-reshape gate (reshape still works, just no
+  // connector data).
+  const googleToken = app ? await getToken(false) : null;
+  let token = googleToken || await getAppToken(false);
   let resp = await callWith(token);
-  if (resp.status === 401) {                   // token expired/invalid -> refresh once and retry
+  if (resp.status === 401 && !googleToken) {   // only the app-token path can refresh-and-retry
     token = await getAppToken(true);
     resp = await callWith(token);
   }
@@ -194,6 +273,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true; // async
   }
 
+  if (msg.type === 'morph:signin') {
+    if (!fromSelf(sender)) return undefined;
+    signIn().then(sendResponse).catch(() => sendResponse({ ok: false }));
+    return true; // async
+  }
+
+  if (msg.type === 'morph:authstatus') {
+    if (!fromSelf(sender)) return undefined;
+    getToken(false).then((t) => sendResponse({ signedIn: !!t, configured: oauthConfigured() }))
+      .catch(() => sendResponse({ signedIn: false, configured: oauthConfigured() }));
+    return true; // async
+  }
+
   if (msg.type === 'morph:connect') {
     if (!fromSelf(sender)) return undefined;
     connectApp(msg.app).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String(e && e.message || e) }));
@@ -221,7 +313,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return undefined; // unknown type -> ignore (no response)
 });
 
-// On first install, open the welcome page (teaches Alt+M; no sign-in).
+// On first install, open the welcome page to invite Google sign-in (skippable).
 chrome.runtime.onInstalled.addListener((details) => {
   if (details && details.reason === 'install') {
     try { chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }); } catch (_) { /* noop */ }

@@ -1,6 +1,6 @@
 {
   "name": "morph-embed",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Embed a prompt bar in your product so users can generate the features you haven't built — real-data widgets, layout reshapes, and confirm-gated actions. Declarative-DSL security model; your data never leaves the page.",
   "license": "MIT",
   "main": "dist/morph-embed.esm.mjs",

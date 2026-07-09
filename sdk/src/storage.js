@@ -188,6 +188,10 @@
             enabled: true,
             transform,
           };
+          const fps = (meta && Array.isArray(meta.fps))
+            ? meta.fps.filter((f) => typeof f === 'string' && /^[a-f0-9]{12}$/.test(f)).slice(0, 8)
+            : [];
+          if (fps.length) edit.fps = fps;
           r.edits.push(edit);
           if (r.edits.length > MAX_EDITS) r.edits.splice(0, r.edits.length - MAX_EDITS);
           await persist(pathKey, r);
