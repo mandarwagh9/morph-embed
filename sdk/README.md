@@ -156,7 +156,7 @@ use the same sanitized DSL as the rest of Morph.
 ## Try it
 
 The repository ships a fake CRM with Morph embedded —
-[`sdk/demo-crm/`](https://github.com/mandarwagh9/morph/tree/master/sdk/demo-crm)
+[`sdk/demo-crm/`](https://github.com/mandarwagh9/morph-embed/tree/main/sdk/demo-crm)
 — seeded with deals data. Its `app.js` is the reference integration; the golden
 path ("add a box showing how much we lost in the last 15 days" → real widget →
 survives reload) is documented in its README.
@@ -166,7 +166,7 @@ survives reload) is documented in its README.
 Morph Embed is in **early access**. Get a publishable key self-serve at
 [usemorph.xyz/dashboard](https://usemorph.xyz/dashboard) — create an account,
 add your origins, copy the key (rate limits included). Questions or problems:
-[GitHub issues](https://github.com/mandarwagh9/morph/issues).
+[GitHub issues](https://github.com/mandarwagh9/morph-embed/issues).
 
 Morph is also a [browser extension](https://usemorph.xyz) that reshapes any
 website the same way — same engine, same security model.
